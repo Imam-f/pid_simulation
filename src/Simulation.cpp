@@ -3,6 +3,8 @@
 #include <chrono>
 #include <sstream>
 #include <iomanip>
+#include <iostream>
+#include <fstream>
 
 Simulation::Simulation(
     EventQueue<SimCommand>& commandQueue,
@@ -28,6 +30,7 @@ void Simulation::run()
     createRobot();
     sendEnvironmentUpdate();
     sendStatusUpdate();
+    sendStateUpdates();
 
     auto lastTime = std::chrono::steady_clock::now();
     double accumulator = 0.0;
@@ -53,9 +56,9 @@ void Simulation::run()
                 stepSimulation();
                 m_simTime += m_dt;
                 accumulator -= m_dt;
+                sendStateUpdates();
+                sendStatusUpdate();
             }
-
-            sendStateUpdates();
         }
 
         // Sleep to avoid busy waiting (target ~60 updates/sec when paused)

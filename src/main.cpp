@@ -6,6 +6,7 @@
 #include <thread>
 #include <memory>
 #include <iostream>
+#include <fstream>
 
 int main(int argc, char* argv[])
 {
@@ -19,7 +20,10 @@ int main(int argc, char* argv[])
     // Create shared event queues
     EventQueue<SimCommand> commandQueue;
     EventQueue<SimStateEvent> stateQueue;
-
+    {
+        std::ofstream outputFile("log.txt");
+        outputFile << "here";
+    }
     // Create simulation instance
     Simulation simulation(commandQueue, stateQueue);
 
@@ -36,8 +40,8 @@ int main(int argc, char* argv[])
     // Sensor configuration (normalized positions)
     // forwardOffset: 0.45 means sensors are at 45% of half-height from center (front)
     // lateralGap: 0.12 means each sensor is spaced 12% of half-width apart
-    guiApp->wheeledConfig.sensors.forwardOffset = 0.45f;
-    guiApp->wheeledConfig.sensors.lateralGap = 0.12f;
+    guiApp->wheeledConfig.sensors.forwardOffset = 0.7f;
+    guiApp->wheeledConfig.sensors.lateralGap = 0.18f;
     guiApp->wheeledConfig.sensors.sensorCount = 5;
     
     // Wheel positions (normalized, relative to center)

@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <iostream>
 
+#include <iostream>
+#include <fstream>
 // ============================================================================
 // PlotData
 // ============================================================================
@@ -171,6 +173,10 @@ void GuiApp::processStateEvents()
                 m_robotState = e;
             }
             else if constexpr (std::is_same_v<T, ControlStateUpdate>) {
+                // {
+                //     std::ofstream outputFile("log.txt");
+                //     outputFile << "here too";
+                // }
                 m_plotData.addPoint(m_simStatus.simTime, e);
             }
             else if constexpr (std::is_same_v<T, LogMessage>) {
@@ -473,8 +479,8 @@ void GuiApp::drawSensorsOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 
         ImU32 fillColor = on ? IM_COL32(50, 255, 50, 255) : IM_COL32(200, 200, 200, 200);
         ImU32 borderColor = IM_COL32(0, 0, 0, 255);
 
-        drawList->AddCircleFilled(ImVec2(canvasX, canvasY), 5.0f, fillColor);
-        drawList->AddCircle(ImVec2(canvasX, canvasY), 5.0f, borderColor, 0, 1.5f);
+        drawList->AddCircleFilled(ImVec2(canvasX, canvasY), 3.0f, fillColor);
+        drawList->AddCircle(ImVec2(canvasX, canvasY), 3.5f, borderColor, 0, 1.5f);
     }
 }
 
@@ -502,6 +508,11 @@ void GuiApp::renderPlots()
 
             int count = static_cast<int>(timeVec.size());
 
+            {
+                std::ofstream outputFile("log.txt", std::ios::app);
+                if (count > 33)
+                    outputFile << "plot size" << timeVec.size() << "  " << errorVec[20];
+            }
             ImPlot::SetNextLineStyle(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), 2.0f);
             ImPlot::PlotLine("Error", timeVec.data(), errorVec.data(), count);
 
