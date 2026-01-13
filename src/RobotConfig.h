@@ -25,7 +25,7 @@ struct WheeledRobotConfig {
     SensorConfig sensors = {0.45f, 0.12f, 5};
     
     // Physics
-    float wheelBase = 40.0f;      // Actual wheel base in world units
+    float wheelBase = 40.0f;
     float baseSpeed = 80.0f;
     
     // Convert normalized sensor position to world offset

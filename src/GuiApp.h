@@ -54,7 +54,7 @@ public:
     void gui();
     void processStateEvents();
 
-    // Robot configurations - set these before running
+    // Robot configurations
     WheeledRobotConfig wheeledConfig;
     DroneConfig droneConfig;
 

@@ -6,23 +6,19 @@
 // ============================================================================
 
 Environment::Environment(int width, int height)
-    : m_width(width), m_height(height)
-{
+    : m_width(width), m_height(height) {
     m_pixels.resize(static_cast<size_t>(width * height * 4), 255);
 }
 
-std::vector<uint8_t> Environment::getPixelData() const
-{
+std::vector<uint8_t> Environment::getPixelData() const {
     return m_pixels;
 }
 
-int Environment::getWidth() const
-{
+int Environment::getWidth() const {
     return m_width;
 }
 
-int Environment::getHeight() const
-{
+int Environment::getHeight() const {
     return m_height;
 }
 
@@ -34,15 +30,13 @@ GridWorld::GridWorld(int width, int height, int cellSize)
     : Environment(width, height)
     , m_cellSize(cellSize)
     , m_targetX(width / 2.0f)
-    , m_targetY(height / 2.0f)
-{
+    , m_targetY(height / 2.0f) {
     int gridCols = (width + cellSize - 1) / cellSize;
     int gridRows = (height + cellSize - 1) / cellSize;
     m_obstacles.resize(gridRows, std::vector<bool>(gridCols, false));
 }
 
-void GridWorld::generate()
-{
+void GridWorld::generate() {
     std::fill(m_pixels.begin(), m_pixels.end(), 255);
 
     // Draw grid lines
@@ -80,16 +74,14 @@ void GridWorld::generate()
     }
 }
 
-void GridWorld::reset()
-{
+void GridWorld::reset() {
     for (auto& row : m_obstacles) {
         std::fill(row.begin(), row.end(), false);
     }
     generate();
 }
 
-bool GridWorld::isLineAt(float x, float y) const
-{
+bool GridWorld::isLineAt(float x, float y) const {
     if (x < 0 || x >= m_width || y < 0 || y >= m_height) {
         return true;
     }
@@ -105,14 +97,12 @@ bool GridWorld::isLineAt(float x, float y) const
     return m_obstacles[row][col];
 }
 
-void GridWorld::setTarget(float x, float y)
-{
+void GridWorld::setTarget(float x, float y) {
     m_targetX = std::clamp(x, 0.0f, static_cast<float>(m_width - 1));
     m_targetY = std::clamp(y, 0.0f, static_cast<float>(m_height - 1));
 }
 
-void GridWorld::getTarget(float& x, float& y) const
-{
+void GridWorld::getTarget(float& x, float& y) const {
     x = m_targetX;
     y = m_targetY;
 }
@@ -123,12 +113,9 @@ void GridWorld::getTarget(float& x, float& y) const
 
 ContinuousLine::ContinuousLine(int width, int height, int lineWidth)
     : Environment(width, height)
-    , m_lineWidth(lineWidth)
-{
-}
+    , m_lineWidth(lineWidth) {}
 
-void ContinuousLine::generate()
-{
+void ContinuousLine::generate() {
     std::fill(m_pixels.begin(), m_pixels.end(), 255);
     generateBezierSCurve();
 
@@ -198,14 +185,12 @@ void ContinuousLine::generate()
     }
 }
 
-void ContinuousLine::reset()
-{
+void ContinuousLine::reset() {
     m_linePoints.clear();
     generate();
 }
 
-bool ContinuousLine::isLineAt(float x, float y) const
-{
+bool ContinuousLine::isLineAt(float x, float y) const {
     if (x < 0 || x >= m_width || y < 0 || y >= m_height) {
         return false;
     }
@@ -217,21 +202,18 @@ bool ContinuousLine::isLineAt(float x, float y) const
     return m_pixels[idx] < 100;
 }
 
-void ContinuousLine::setLineWidth(int width)
-{
+void ContinuousLine::setLineWidth(int width) {
     m_lineWidth = std::max(1, width);
 }
 
-std::pair<float, float> ContinuousLine::getStartPosition() const
-{
+std::pair<float, float> ContinuousLine::getStartPosition() const {
     if (m_linePoints.empty()) {
-        return {50.0f, static_cast<float>(m_height) - 50.0f};
+        return { 50.0f, static_cast<float>(m_height) - 50.0f };
     }
     return m_linePoints.front();
 }
 
-float ContinuousLine::getStartAngle() const
-{
+float ContinuousLine::getStartAngle() const {
     if (m_linePoints.size() < 2) {
         return -3.14159f / 4.0f; // 45 degrees up-right
     }
@@ -240,8 +222,7 @@ float ContinuousLine::getStartAngle() const
     return std::atan2(dy, dx);
 }
 
-void ContinuousLine::generateBezierSCurve()
-{
+void ContinuousLine::generateBezierSCurve() {
     m_linePoints.clear();
 
     float margin = 50.0f;
@@ -251,10 +232,10 @@ void ContinuousLine::generateBezierSCurve()
     // P1: control point (pulls curve right)
     // P2: control point (pulls curve left)
     // P3: top-right
-    std::pair<float, float> p0 = {margin, static_cast<float>(m_height) - margin};
-    std::pair<float, float> p1 = {m_width * 0.75f, static_cast<float>(m_height) - margin};
-    std::pair<float, float> p2 = {m_width * 0.25f, margin};
-    std::pair<float, float> p3 = {static_cast<float>(m_width) - margin, margin};
+    std::pair<float, float> p0 = { margin, static_cast<float>(m_height) - margin };
+    std::pair<float, float> p1 = { m_width * 0.75f, static_cast<float>(m_height) - margin };
+    std::pair<float, float> p2 = { m_width * 0.25f, margin };
+    std::pair<float, float> p3 = { static_cast<float>(m_width) - margin, margin };
 
     int numPoints = 200;
     for (int i = 0; i <= numPoints; ++i) {
@@ -269,8 +250,7 @@ std::pair<float, float> ContinuousLine::cubicBezier(
     std::pair<float, float> p1,
     std::pair<float, float> p2,
     std::pair<float, float> p3
-) const
-{
+) const {
     float u = 1.0f - t;
     float u2 = u * u;
     float u3 = u2 * u;
@@ -280,5 +260,5 @@ std::pair<float, float> ContinuousLine::cubicBezier(
     float x = u3 * p0.first + 3 * u2 * t * p1.first + 3 * u * t2 * p2.first + t3 * p3.first;
     float y = u3 * p0.second + 3 * u2 * t * p1.second + 3 * u * t2 * p2.second + t3 * p3.second;
 
-    return {x, y};
+    return { x, y };
 }

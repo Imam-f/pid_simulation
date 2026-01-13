@@ -11,18 +11,15 @@ Simulation::Simulation(
     EventQueue<SimStateEvent>& stateQueue
 )
     : m_commandQueue(commandQueue)
-    , m_stateQueue(stateQueue)
-{
+    , m_stateQueue(stateQueue) {
     resetSimulation();
 }
 
-Simulation::~Simulation()
-{
+Simulation::~Simulation() {
     stop();
 }
 
-void Simulation::run()
-{
+void Simulation::run() {
     sendLog(LogMessage::Level::Info, "Simulation thread started");
 
     // Initialize environment and robot
@@ -43,7 +40,7 @@ void Simulation::run()
         double frameTime = std::chrono::duration<double>(currentTime - lastTime).count();
         lastTime = currentTime;
 
-        // Cap frame time to avoid spiral of death
+        // Cap frame time
         if (frameTime > 0.1) {
             frameTime = 0.1;
         }
@@ -51,7 +48,7 @@ void Simulation::run()
         if (m_running && !m_paused) {
             accumulator += frameTime;
 
-            // Fixed timestep simulation
+            // Timestep simulation
             while (accumulator >= m_dt) {
                 stepSimulation();
                 m_simTime += m_dt;
@@ -61,11 +58,10 @@ void Simulation::run()
             }
         }
 
-        // Sleep to avoid busy waiting (target ~60 updates/sec when paused)
+        // Sleep
         if (m_paused || !m_running) {
             std::this_thread::sleep_for(std::chrono::milliseconds(16));
         } else {
-            // Small sleep to prevent 100% CPU
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
@@ -73,13 +69,11 @@ void Simulation::run()
     sendLog(LogMessage::Level::Info, "Simulation thread stopped");
 }
 
-void Simulation::stop()
-{
+void Simulation::stop() {
     m_shouldStop = true;
 }
 
-void Simulation::processCommands()
-{
+void Simulation::processCommands() {
     SimCommand cmd;
     while (m_commandQueue.tryPop(cmd)) {
         std::visit([this](auto&& command) {
@@ -90,8 +84,7 @@ void Simulation::processCommands()
                 m_paused = false;
                 sendLog(LogMessage::Level::Info, "Simulation started");
                 sendStatusUpdate();
-            }
-            else if constexpr (std::is_same_v<T, PauseCommand>) {
+            } else if constexpr (std::is_same_v<T, PauseCommand>) {
                 m_paused = !m_paused;
                 if (m_paused) {
                     sendLog(LogMessage::Level::Info, "Simulation paused");
@@ -99,15 +92,13 @@ void Simulation::processCommands()
                     sendLog(LogMessage::Level::Info, "Simulation resumed");
                 }
                 sendStatusUpdate();
-            }
-            else if constexpr (std::is_same_v<T, ResetCommand>) {
+            } else if constexpr (std::is_same_v<T, ResetCommand>) {
                 resetSimulation();
                 sendLog(LogMessage::Level::Info, "Simulation reset");
                 sendEnvironmentUpdate();
                 sendStatusUpdate();
                 sendStateUpdates();
-            }
-            else if constexpr (std::is_same_v<T, UpdateParamsCommand>) {
+            } else if constexpr (std::is_same_v<T, UpdateParamsCommand>) {
                 m_dt = command.dt;
                 m_kp = command.kp;
                 m_ki = command.ki;
@@ -122,8 +113,7 @@ void Simulation::processCommands()
                 oss << "Parameters updated: dt=" << m_dt
                     << " Kp=" << m_kp << " Ki=" << m_ki << " Kd=" << m_kd;
                 sendLog(LogMessage::Level::Info, oss.str());
-            }
-            else if constexpr (std::is_same_v<T, SetTaskCommand>) {
+            } else if constexpr (std::is_same_v<T, SetTaskCommand>) {
                 m_currentTask = (command.task == SetTaskCommand::TaskType::TargetReaching)
                     ? TaskType::TargetReaching
                     : TaskType::LineFollowing;
@@ -136,8 +126,7 @@ void Simulation::processCommands()
                 sendEnvironmentUpdate();
                 sendStatusUpdate();
                 sendStateUpdates();
-            }
-            else if constexpr (std::is_same_v<T, SetRobotTypeCommand>) {
+            } else if constexpr (std::is_same_v<T, SetRobotTypeCommand>) {
                 m_currentRobotType = (command.type == SetRobotTypeCommand::RobotType::Drone)
                     ? RobotType::Drone
                     : RobotType::WheeledRobot;
@@ -149,8 +138,7 @@ void Simulation::processCommands()
                 createRobot();
                 sendStatusUpdate();
                 sendStateUpdates();
-            }
-            else if constexpr (std::is_same_v<T, SetEnvironmentTypeCommand>) {
+            } else if constexpr (std::is_same_v<T, SetEnvironmentTypeCommand>) {
                 m_currentEnvType = (command.type == SetEnvironmentTypeCommand::EnvType::GridWorld)
                     ? EnvironmentType::GridWorld
                     : EnvironmentType::ContinuousLine;
@@ -164,8 +152,7 @@ void Simulation::processCommands()
                 sendEnvironmentUpdate();
                 sendStatusUpdate();
                 sendStateUpdates();
-            }
-            else if constexpr (std::is_same_v<T, SetTargetCommand>) {
+            } else if constexpr (std::is_same_v<T, SetTargetCommand>) {
                 if (m_robot) {
                     m_robot->setTarget(command.x, command.y);
 
@@ -184,12 +171,11 @@ void Simulation::processCommands()
                     }
                 }
             }
-        }, cmd);
+            }, cmd);
     }
 }
 
-void Simulation::stepSimulation()
-{
+void Simulation::stepSimulation() {
     if (!m_robot || !m_environment) return;
 
     m_robot->update(m_dt, *m_environment);
@@ -202,8 +188,7 @@ void Simulation::stepSimulation()
     }
 }
 
-void Simulation::sendStateUpdates()
-{
+void Simulation::sendStateUpdates() {
     if (!m_robot) return;
 
     // Send robot state
@@ -233,8 +218,7 @@ void Simulation::sendStateUpdates()
     m_stateQueue.push(ctrlUpdate);
 }
 
-void Simulation::sendLog(LogMessage::Level level, const std::string& message)
-{
+void Simulation::sendLog(LogMessage::Level level, const std::string& message) {
     LogMessage log;
     log.level = level;
     log.message = message;
@@ -243,8 +227,7 @@ void Simulation::sendLog(LogMessage::Level level, const std::string& message)
     m_stateQueue.push(log);
 }
 
-void Simulation::sendEnvironmentUpdate()
-{
+void Simulation::sendEnvironmentUpdate() {
     if (!m_environment) return;
 
     EnvironmentUpdate envUpdate;
@@ -255,8 +238,7 @@ void Simulation::sendEnvironmentUpdate()
     m_stateQueue.push(envUpdate);
 }
 
-void Simulation::sendStatusUpdate()
-{
+void Simulation::sendStatusUpdate() {
     SimulationStatusUpdate status;
     status.isRunning = m_running;
     status.isPaused = m_paused;
@@ -265,8 +247,7 @@ void Simulation::sendStatusUpdate()
     m_stateQueue.push(status);
 }
 
-void Simulation::createRobot()
-{
+void Simulation::createRobot() {
     float startX, startY, startAngle;
 
     if (m_currentTask == TaskType::LineFollowing &&
@@ -316,8 +297,7 @@ void Simulation::createRobot()
     sendLog(LogMessage::Level::Info, "Created robot: " + robotName);
 }
 
-void Simulation::createEnvironment()
-{
+void Simulation::createEnvironment() {
     if (m_currentEnvType == EnvironmentType::GridWorld) {
         m_environment = std::make_unique<GridWorld>(m_envWidth, m_envHeight, 50);
     } else {
@@ -331,8 +311,7 @@ void Simulation::createEnvironment()
     sendLog(LogMessage::Level::Info, "Created environment: " + envName);
 }
 
-void Simulation::resetSimulation()
-{
+void Simulation::resetSimulation() {
     m_running = false;
     m_paused = true;
     m_simTime = 0.0;

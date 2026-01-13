@@ -7,8 +7,7 @@
 // PIDController
 // ============================================================================
 
-float PIDController::compute(float error, float dt)
-{
+float PIDController::compute(float error, float dt) {
     if (dt <= 0.0f) return 0.0f;
 
     float p = kp * error;
@@ -25,8 +24,7 @@ float PIDController::compute(float error, float dt)
     return p + i + d;
 }
 
-void PIDController::reset()
-{
+void PIDController::reset() {
     integral = 0.0f;
     prevError = 0.0f;
 }
@@ -35,41 +33,35 @@ void PIDController::reset()
 // Robot Base Class
 // ============================================================================
 
-Robot::Robot(float startX, float startY, float startAngle)
-{
+Robot::Robot(float startX, float startY, float startAngle) {
     m_state.x = startX;
     m_state.y = startY;
     m_state.angle = startAngle;
     m_initialState = m_state;
 }
 
-void Robot::reset()
-{
+void Robot::reset() {
     m_state = m_initialState;
     m_pid.reset();
     m_controlOutput = ControlOutput{};
 }
 
-void Robot::setPIDParams(float kp, float ki, float kd)
-{
+void Robot::setPIDParams(float kp, float ki, float kd) {
     m_pid.kp = kp;
     m_pid.ki = ki;
     m_pid.kd = kd;
 }
 
-void Robot::setTarget(float x, float y)
-{
+void Robot::setTarget(float x, float y) {
     m_targetX = x;
     m_targetY = y;
 }
 
-const RobotState& Robot::getState() const
-{
+const RobotState& Robot::getState() const {
     return m_state;
 }
 
-const ControlOutput& Robot::getControlOutput() const
-{
+const ControlOutput& Robot::getControlOutput() const {
     return m_controlOutput;
 }
 
@@ -79,12 +71,9 @@ const ControlOutput& Robot::getControlOutput() const
 
 Drone::Drone(float startX, float startY, const DroneConfig& config)
     : Robot(startX, startY, 0.0f)
-    , m_config(config)
-{
-}
+    , m_config(config) {}
 
-void Drone::update(float dt, const Environment& env)
-{
+void Drone::update(float dt, const Environment& env) {
     (void)env;
 
     float errorX = m_targetX - m_state.x;
@@ -118,7 +107,7 @@ void Drone::update(float dt, const Environment& env)
     m_state.velocityY += accelY * dt;
 
     float speed = std::sqrt(m_state.velocityX * m_state.velocityX +
-                            m_state.velocityY * m_state.velocityY);
+        m_state.velocityY * m_state.velocityY);
     if (speed > m_config.maxSpeed) {
         float scale = m_config.maxSpeed / speed;
         m_state.velocityX *= scale;
@@ -139,25 +128,21 @@ void Drone::update(float dt, const Environment& env)
     m_controlOutput.output = std::sqrt(controlX * controlX + controlY * controlY);
 }
 
-void Drone::reset()
-{
+void Drone::reset() {
     Robot::reset();
     m_pidX.reset();
     m_pidY.reset();
 }
 
-std::string Drone::getTypeName() const
-{
+std::string Drone::getTypeName() const {
     return "Drone";
 }
 
-float Drone::getImageWidth() const
-{
+float Drone::getImageWidth() const {
     return m_config.imageWidth;
 }
 
-float Drone::getImageHeight() const
-{
+float Drone::getImageHeight() const {
     return m_config.imageHeight;
 }
 
@@ -166,15 +151,13 @@ float Drone::getImageHeight() const
 // ============================================================================
 
 WheeledRobot::WheeledRobot(float startX, float startY, float startAngle,
-                           const WheeledRobotConfig& config)
+    const WheeledRobotConfig& config)
     : Robot(startX, startY, startAngle)
-    , m_config(config)
-{
+    , m_config(config) {
     initializeSensors();
 }
 
-void WheeledRobot::initializeSensors()
-{
+void WheeledRobot::initializeSensors() {
     m_lineSensors.clear();
 
     float forwardOffset = m_config.getSensorForwardOffset();
@@ -184,23 +167,20 @@ void WheeledRobot::initializeSensors()
 
     for (int i = 0; i < sensorCount; ++i) {
         LineSensor sensor;
-        
-        // World space offsets
+
         sensor.offsetX = forwardOffset;
         sensor.offsetY = (i - halfCount) * lateralGap;
-        
-        // Normalized positions for rendering (relative to image center, range -0.5 to 0.5)
+
         sensor.normalizedX = m_config.sensors.forwardOffset * 0.5f;
-        sensor.normalizedY = (static_cast<float>(i - halfCount) / halfCount) * 
-                             m_config.sensors.lateralGap * 0.5f * halfCount;
-        
+        sensor.normalizedY = (static_cast<float>(i - halfCount) / halfCount) *
+            m_config.sensors.lateralGap * 0.5f * halfCount;
+
         sensor.reading = false;
         m_lineSensors.push_back(sensor);
     }
 }
 
-void WheeledRobot::updateSensorReadings(const Environment& env)
-{
+void WheeledRobot::updateSensorReadings(const Environment& env) {
     float cosA = std::cos(m_state.angle);
     float sinA = std::sin(m_state.angle);
 
@@ -211,8 +191,7 @@ void WheeledRobot::updateSensorReadings(const Environment& env)
     }
 }
 
-float WheeledRobot::computeLineError() const
-{
+float WheeledRobot::computeLineError() const {
     float weightedSum = 0.0f;
     float totalWeight = 0.0f;
     int halfCount = static_cast<int>(m_lineSensors.size()) / 2;
@@ -232,8 +211,7 @@ float WheeledRobot::computeLineError() const
     return (m_pid.prevError > 0.0f) ? 3.0f : -3.0f;
 }
 
-void WheeledRobot::update(float dt, const Environment& env)
-{
+void WheeledRobot::update(float dt, const Environment& env) {
     updateSensorReadings(env);
 
     float error = computeLineError();
@@ -268,36 +246,30 @@ void WheeledRobot::update(float dt, const Environment& env)
     m_controlOutput.output = steeringControl;
 }
 
-void WheeledRobot::reset()
-{
+void WheeledRobot::reset() {
     Robot::reset();
     for (auto& sensor : m_lineSensors) {
         sensor.reading = false;
     }
 }
 
-std::string WheeledRobot::getTypeName() const
-{
+std::string WheeledRobot::getTypeName() const {
     return "WheeledRobot";
 }
 
-float WheeledRobot::getImageWidth() const
-{
+float WheeledRobot::getImageWidth() const {
     return m_config.imageWidth;
 }
 
-float WheeledRobot::getImageHeight() const
-{
+float WheeledRobot::getImageHeight() const {
     return m_config.imageHeight;
 }
 
-const std::vector<LineSensor>& WheeledRobot::getLineSensors() const
-{
+const std::vector<LineSensor>& WheeledRobot::getLineSensors() const {
     return m_lineSensors;
 }
 
-std::vector<bool> WheeledRobot::getSensorReadings() const
-{
+std::vector<bool> WheeledRobot::getSensorReadings() const {
     std::vector<bool> readings;
     readings.reserve(m_lineSensors.size());
     for (const auto& sensor : m_lineSensors) {

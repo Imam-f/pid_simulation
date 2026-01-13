@@ -81,9 +81,9 @@ private:
 };
 
 struct LineSensor {
-    float offsetX;  // World offset from robot center (forward direction)
-    float offsetY;  // World offset from robot center (lateral direction)
-    float normalizedX; // Normalized position for rendering
+    float offsetX;
+    float offsetY;
+    float normalizedX;
     float normalizedY;
     bool reading = false;
 };

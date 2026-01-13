@@ -89,8 +89,7 @@ using SimStateEvent = std::variant<
 template <typename T>
 class EventQueue {
 public:
-    void push(const T& event)
-    {
+    void push(const T& event) {
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             m_queue.push(event);
@@ -98,8 +97,7 @@ public:
         m_cv.notify_one();
     }
 
-    void push(T&& event)
-    {
+    void push(T&& event) {
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             m_queue.push(std::move(event));
@@ -107,8 +105,7 @@ public:
         m_cv.notify_one();
     }
 
-    bool tryPop(T& event)
-    {
+    bool tryPop(T& event) {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (m_queue.empty()) {
             return false;
@@ -118,8 +115,7 @@ public:
         return true;
     }
 
-    bool waitPop(T& event, std::chrono::milliseconds timeout)
-    {
+    bool waitPop(T& event, std::chrono::milliseconds timeout) {
         std::unique_lock<std::mutex> lock(m_mutex);
         if (!m_cv.wait_for(lock, timeout, [this] { return !m_queue.empty(); })) {
             return false;
@@ -129,16 +125,14 @@ public:
         return true;
     }
 
-    void clear()
-    {
+    void clear() {
         std::lock_guard<std::mutex> lock(m_mutex);
         while (!m_queue.empty()) {
             m_queue.pop();
         }
     }
 
-    bool empty() const
-    {
+    bool empty() const {
         std::lock_guard<std::mutex> lock(m_mutex);
         return m_queue.empty();
     }

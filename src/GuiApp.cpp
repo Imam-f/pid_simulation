@@ -19,8 +19,7 @@
 // PlotData
 // ============================================================================
 
-void PlotData::addPoint(double t, const ControlStateUpdate& ctrl)
-{
+void PlotData::addPoint(double t, const ControlStateUpdate& ctrl) {
     time.push_back(t);
     error.push_back(ctrl.error);
     proportional.push_back(ctrl.proportional);
@@ -38,8 +37,7 @@ void PlotData::addPoint(double t, const ControlStateUpdate& ctrl)
     }
 }
 
-void PlotData::clear()
-{
+void PlotData::clear() {
     time.clear();
     error.clear();
     proportional.clear();
@@ -52,8 +50,7 @@ void PlotData::clear()
 // ConsoleLog
 // ============================================================================
 
-void ConsoleLog::addEntry(const LogMessage& msg)
-{
+void ConsoleLog::addEntry(const LogMessage& msg) {
     Entry entry;
     entry.level = msg.level;
     entry.message = msg.message;
@@ -65,8 +62,7 @@ void ConsoleLog::addEntry(const LogMessage& msg)
     }
 }
 
-void ConsoleLog::clear()
-{
+void ConsoleLog::clear() {
     entries.clear();
 }
 
@@ -79,29 +75,27 @@ GuiApp::GuiApp(
     EventQueue<SimStateEvent>& stateQueue
 )
     : m_commandQueue(commandQueue)
-    , m_stateQueue(stateQueue)
-{
+    , m_stateQueue(stateQueue) {
     m_envPixels.resize(static_cast<size_t>(m_envWidth * m_envHeight * 4), 255);
-    
+
     // Default configurations
     wheeledConfig.imageWidth = 100.0f;
     wheeledConfig.imageHeight = 100.0f;
     wheeledConfig.sensors.forwardOffset = 0.45f;
     wheeledConfig.sensors.lateralGap = 0.12f;
     wheeledConfig.sensors.sensorCount = 5;
-    wheeledConfig.leftWheel = {-0.4f, 0.0f};
-    wheeledConfig.rightWheel = {0.4f, 0.0f};
+    wheeledConfig.leftWheel = { -0.4f, 0.0f };
+    wheeledConfig.rightWheel = { 0.4f, 0.0f };
     wheeledConfig.wheelBase = 40.0f;
     wheeledConfig.baseSpeed = 80.0f;
-    
+
     droneConfig.imageWidth = 100.0f;
     droneConfig.imageHeight = 100.0f;
     droneConfig.maxSpeed = 150.0f;
     droneConfig.maxAcceleration = 80.0f;
 }
 
-GuiApp::~GuiApp()
-{
+GuiApp::~GuiApp() {
     if (m_envTextureCreated && m_envTextureId != 0) {
         glDeleteTextures(1, &m_envTextureId);
     }
@@ -113,41 +107,39 @@ GuiApp::~GuiApp()
     }
 }
 
-bool GuiApp::loadRobotTexture(const std::string& path, RobotTexture& texture)
-{
+bool GuiApp::loadRobotTexture(const std::string& path, RobotTexture& texture) {
     int width, height, channels;
     unsigned char* data = stbi_load(path.c_str(), &width, &height, &channels, 4);
-    
+
     if (!data) {
         std::cerr << "Failed to load texture: " << path << std::endl;
         return false;
     }
-    
+
     glGenTextures(1, &texture.textureId);
     glBindTexture(GL_TEXTURE_2D, texture.textureId);
-    
+
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0, 
-                 GL_RGBA, GL_UNSIGNED_BYTE, data);
-    
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, width, height, 0,
+        GL_RGBA, GL_UNSIGNED_BYTE, data);
+
     glBindTexture(GL_TEXTURE_2D, 0);
-    
+
     stbi_image_free(data);
-    
+
     texture.width = width;
     texture.height = height;
     texture.loaded = true;
-    
+
     std::cout << "Loaded texture: " << path << " (" << width << "x" << height << ")" << std::endl;
     return true;
 }
 
-bool GuiApp::loadRobotTextures()
-{
+bool GuiApp::loadRobotTextures() {
     if (!m_wheeledTexture.loaded) {
         return loadRobotTexture(m_wheeledImagePath, m_wheeledTexture);
     }
@@ -157,8 +149,7 @@ bool GuiApp::loadRobotTextures()
     return m_wheeledTexture.loaded || m_droneTexture.loaded;
 }
 
-void GuiApp::processStateEvents()
-{
+void GuiApp::processStateEvents() {
     SimStateEvent event;
     int eventCount = 0;
     const int maxEventsPerFrame = 100;
@@ -171,44 +162,39 @@ void GuiApp::processStateEvents()
 
             if constexpr (std::is_same_v<T, RobotStateUpdate>) {
                 m_robotState = e;
-            }
-            else if constexpr (std::is_same_v<T, ControlStateUpdate>) {
+            } else if constexpr (std::is_same_v<T, ControlStateUpdate>) {
                 // {
                 //     std::ofstream outputFile("log.txt");
                 //     outputFile << "here too";
                 // }
                 m_plotData.addPoint(m_simStatus.simTime, e);
-            }
-            else if constexpr (std::is_same_v<T, LogMessage>) {
+            } else if constexpr (std::is_same_v<T, LogMessage>) {
                 m_console.addEntry(e);
-            }
-            else if constexpr (std::is_same_v<T, SimulationStatusUpdate>) {
+            } else if constexpr (std::is_same_v<T, SimulationStatusUpdate>) {
                 m_simStatus = e;
-            }
-            else if constexpr (std::is_same_v<T, EnvironmentUpdate>) {
+            } else if constexpr (std::is_same_v<T, EnvironmentUpdate>) {
                 m_envPixels = e.pixelData;
                 m_envWidth = e.width;
                 m_envHeight = e.height;
                 m_envTextureNeedsUpdate = true;
             }
-        }, event);
+            }, event);
     }
 }
 
-void GuiApp::gui()
-{
+void GuiApp::gui() {
     // Load robot textures on first frame
     int texture_status = loadRobotTextures();
-    
+
     char textstatus[50];
     sprintf(textstatus, "%s [%d]", "Simulation Canvas", texture_status);
 
     // sprintf(textstatus, "Assets folder: %s\n", HelloImGui::AssetExists);
-    
+
     // ImGui::Text("Simulation Canvas");
     ImGui::Text(std::string(textstatus).c_str());
     ImGui::Text(m_wheeledImagePath.c_str());
-    
+
     // Update environment texture if needed
     if (m_envTextureNeedsUpdate) {
         if (!m_envTextureCreated) {
@@ -266,8 +252,7 @@ void GuiApp::gui()
     ImGui::End();
 }
 
-void GuiApp::renderCanvas()
-{
+void GuiApp::renderCanvas() {
     ImGui::Text("Simulation Canvas");
     ImGui::Separator();
 
@@ -345,30 +330,28 @@ void GuiApp::renderCanvas()
 }
 
 void GuiApp::drawRotatedImage(ImDrawList* drawList, unsigned int textureId,
-                               ImVec2 center, ImVec2 size, float angle)
-{
+    ImVec2 center, ImVec2 size, float angle) {
     float cosA = std::cos(angle);
     float sinA = std::sin(angle);
-    
+
     float halfW = size.x * 0.5f;
     float halfH = size.y * 0.5f;
-    
+
     // Four corners relative to center (before rotation)
-    // Note: In image space, Y increases downward, angle 0 = pointing right
     ImVec2 corners[4] = {
         {-halfW, -halfH},  // top-left
         { halfW, -halfH},  // top-right
         { halfW,  halfH},  // bottom-right
         {-halfW,  halfH},  // bottom-left
     };
-    
+
     // Rotate and translate corners
     ImVec2 rotated[4];
     for (int i = 0; i < 4; ++i) {
         rotated[i].x = center.x + corners[i].x * cosA - corners[i].y * sinA;
         rotated[i].y = center.y + corners[i].x * sinA + corners[i].y * cosA;
     }
-    
+
     // UV coordinates
     ImVec2 uvs[4] = {
         {0.0f, 0.0f},  // top-left
@@ -376,7 +359,7 @@ void GuiApp::drawRotatedImage(ImDrawList* drawList, unsigned int textureId,
         {1.0f, 1.0f},  // bottom-right
         {0.0f, 1.0f},  // bottom-left
     };
-    
+
     drawList->AddImageQuad(
         (ImTextureID)(intptr_t)textureId,
         rotated[0], rotated[1], rotated[2], rotated[3],
@@ -385,8 +368,7 @@ void GuiApp::drawRotatedImage(ImDrawList* drawList, unsigned int textureId,
     );
 }
 
-void GuiApp::drawRobotOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize)
-{
+void GuiApp::drawRobotOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize) {
     float scaleX = canvasSize.x / m_envWidth;
     float scaleY = canvasSize.y / m_envHeight;
 
@@ -396,10 +378,9 @@ void GuiApp::drawRobotOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 ca
 
     ImVec2 center(robotX, robotY);
 
-    // Select texture and size based on robot type
     RobotTexture* texture = nullptr;
     float imgWidth, imgHeight;
-    
+
     if (m_selectedRobotType == 0) { // Drone
         texture = &m_droneTexture;
         imgWidth = droneConfig.imageWidth * scaleX;
@@ -412,14 +393,14 @@ void GuiApp::drawRobotOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 ca
 
     // Draw robot image
     if (texture && texture->loaded && texture->textureId != 0) {
-        drawRotatedImage(drawList, texture->textureId, center, 
-                         ImVec2(imgWidth, imgHeight), angle);
+        drawRotatedImage(drawList, texture->textureId, center,
+            ImVec2(imgWidth, imgHeight), angle);
     } else {
         // Fallback: draw simple shape
         float robotSize = 20.0f;
         drawList->AddCircleFilled(center, robotSize, IM_COL32(70, 130, 180, 220));
         drawList->AddCircle(center, robotSize, IM_COL32(30, 60, 90, 255), 0, 2.0f);
-        
+
         // Direction indicator
         float arrowLen = robotSize * 1.2f;
         float arrowX = robotX + std::cos(angle) * arrowLen;
@@ -439,14 +420,13 @@ void GuiApp::drawRobotOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 ca
 
         drawList->AddCircle(ImVec2(targetX, targetY), 10.0f, IM_COL32(255, 50, 50, 255), 0, 2.0f);
         drawList->AddLine(ImVec2(targetX - 8, targetY), ImVec2(targetX + 8, targetY),
-                          IM_COL32(255, 50, 50, 255), 2.0f);
+            IM_COL32(255, 50, 50, 255), 2.0f);
         drawList->AddLine(ImVec2(targetX, targetY - 8), ImVec2(targetX, targetY + 8),
-                          IM_COL32(255, 50, 50, 255), 2.0f);
+            IM_COL32(255, 50, 50, 255), 2.0f);
     }
 }
 
-void GuiApp::drawSensorsOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize)
-{
+void GuiApp::drawSensorsOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize) {
     if (m_robotState.lineSensorReadings.empty()) return;
 
     float scaleX = canvasSize.x / m_envWidth;
@@ -484,8 +464,7 @@ void GuiApp::drawSensorsOnCanvas(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 
     }
 }
 
-void GuiApp::renderPlots()
-{
+void GuiApp::renderPlots() {
     ImGui::Text("Control Plots");
     ImGui::Separator();
 
@@ -533,8 +512,7 @@ void GuiApp::renderPlots()
     }
 }
 
-void GuiApp::renderControls()
-{
+void GuiApp::renderControls() {
     ImGui::Text("Simulation Controls");
     ImGui::Separator();
 
@@ -625,8 +603,7 @@ void GuiApp::renderControls()
     }
 }
 
-void GuiApp::renderParameters()
-{
+void GuiApp::renderParameters() {
     ImGui::Text("PID Parameters");
     ImGui::Separator();
 
@@ -691,8 +668,7 @@ void GuiApp::renderParameters()
     }
 }
 
-void GuiApp::renderConsole()
-{
+void GuiApp::renderConsole() {
     ImGui::Text("Console Log");
     ImGui::Separator();
 
@@ -738,13 +714,11 @@ void GuiApp::renderConsole()
     }
 }
 
-void GuiApp::sendCommand(const SimCommand& cmd)
-{
+void GuiApp::sendCommand(const SimCommand& cmd) {
     m_commandQueue.push(cmd);
 }
 
-void GuiApp::createEnvTexture()
-{
+void GuiApp::createEnvTexture() {
     glGenTextures(1, &m_envTextureId);
     glBindTexture(GL_TEXTURE_2D, m_envTextureId);
 
@@ -754,14 +728,13 @@ void GuiApp::createEnvTexture()
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_envWidth, m_envHeight, 0,
-                 GL_RGBA, GL_UNSIGNED_BYTE, m_envPixels.data());
+        GL_RGBA, GL_UNSIGNED_BYTE, m_envPixels.data());
 
     glBindTexture(GL_TEXTURE_2D, 0);
     m_envTextureCreated = true;
 }
 
-void GuiApp::updateEnvTexture()
-{
+void GuiApp::updateEnvTexture() {
     if (!m_envTextureCreated || m_envTextureId == 0) {
         createEnvTexture();
         return;
@@ -770,7 +743,7 @@ void GuiApp::updateEnvTexture()
     glBindTexture(GL_TEXTURE_2D, m_envTextureId);
 
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_envWidth, m_envHeight,
-                    GL_RGBA, GL_UNSIGNED_BYTE, m_envPixels.data());
+        GL_RGBA, GL_UNSIGNED_BYTE, m_envPixels.data());
 
     glBindTexture(GL_TEXTURE_2D, 0);
 }
